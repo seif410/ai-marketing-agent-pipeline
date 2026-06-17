@@ -135,7 +135,7 @@ GOOGLE_API_KEY=your_api_key
 ### 3. Run example script
 
 ```
-python examples/demo.py
+python -m examples.demo
 ```
 
 ---
