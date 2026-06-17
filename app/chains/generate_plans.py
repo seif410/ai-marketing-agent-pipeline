@@ -5,7 +5,12 @@ from app.models.schemas import ProposedPlans
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.output_parsers import JsonOutputParser
-from langchain.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.runnables import RunnableLambda
+
+
+def _to_dict(obj):
+    return obj.model_dump() if hasattr(obj, "model_dump") else obj
 
 load_dotenv(".env")
 
@@ -23,8 +28,7 @@ def create_hf_llm(repo_id="meta-llama/Meta-Llama-3-8B-Instruct", args={}):
 
 
 def generate_plans(task_instructions: str):
-    prompt = ChatPromptTemplate.from_template(
-        """
+    prompt = ChatPromptTemplate.from_template("""
     you are an expert in writing creative marketing material.
 
     Generate a list of writing plans for executing the task with the following instructions.
@@ -33,17 +37,16 @@ def generate_plans(task_instructions: str):
 
     {task_instructions}
 
-    Format Instructructions:
+    Format Instructions:
     {format_instructions}
 
-    """
-    )
+    """)
 
     prompt = prompt.partial(
         format_instructions=parser.get_format_instructions(),
         task_instructions=task_instructions,
     )
 
-    generate_plan_chain = prompt | create_google_llm() | parser
+    generate_plan_chain = prompt | create_google_llm() | parser | RunnableLambda(_to_dict)
 
     return generate_plan_chain

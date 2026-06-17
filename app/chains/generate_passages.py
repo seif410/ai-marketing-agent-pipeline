@@ -4,7 +4,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from app.models.schemas import ProposedPassages
 from langchain_core.output_parsers import JsonOutputParser
 from langchain_huggingface import HuggingFaceEndpoint, ChatHuggingFace
-from langchain.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate
 from dotenv import load_dotenv
 
 load_dotenv(".env")
@@ -18,7 +18,7 @@ def create_google_llm(model="gemini-2.5-flash", args={}):
 
 
 def create_hf_llm(repo_id="meta-llama/Meta-Llama-3-8B-Instruct", args={}):
-    llm = HuggingFaceEndpoint(repo_id=repo_id, api_key=hf_api_key, **args)
+    llm = HuggingFaceEndpoint(repo_id=repo_id, **args)
     return ChatHuggingFace(llm=llm)
 
 
