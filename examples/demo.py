@@ -1,6 +1,8 @@
-from app.services.pipeline import execute_pipeline
+import json
 
-result = execute_pipeline("Running shoes for athletes")
+from app.services.pipeline import execute_pipeline, format_result
 
+task = "Running shoes for athletes"
+result = execute_pipeline(task)
 
-print(result)
+print(json.dumps(format_result(result, task), indent=2))

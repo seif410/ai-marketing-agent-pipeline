@@ -22,7 +22,7 @@ This design improves **quality, consistency, and control** over generated conten
 
 * ✅ Multi-stage LLM pipeline (not just prompting)
 * ✅ Structured outputs using Pydantic
-* ✅ Parallel evaluation using runnable chains
+* ✅ Multi-stage evaluation using runnable chains
 * ✅ Modular and extensible architecture
 * ✅ API-ready (FastAPI integration)
 * ✅ Clean separation of concerns
@@ -50,17 +50,20 @@ Final Output
 ## 📁 Project Structure
 
 ```
-ai-marketing-agent/
+ai-marketing-agent-pipeline/
 │
 ├── app/
-│   ├── chains/        # Individual AI steps (generation, voting, selection)
+│   ├── chains/        # Individual AI steps (generation, selection)
 │   ├── models/        # Pydantic schemas (structured outputs)
 │   ├── services/      # Pipeline orchestration
 │   └── main.py        # API entry point
 │
-├── examples/          # Demo scripts
-├── requirements.txt   # Dependencies
-├── .env.example       # Environment variables template
+├── examples/             # Demo scripts
+├── requirements.txt      # Dependencies
+├── .env.example          # Environment variables template
+├── Dockerfile            # Container image definition
+├── docker-compose.yml    # One-command containerized run
+├── .dockerignore         # Build-context excludes (keeps .env out of the image)
 └── README.md
 ```
 
@@ -106,11 +109,21 @@ ai-marketing-agent/
 "Running shoes for athletes"
 ```
 
-### Output (simplified)
+### Output
 
-```
+Both the demo script and the API return the winning passage resolved to its text, plus the plan it was generated from:
+
+```json
 {
-  "best_passage": "Experience unmatched performance with our latest running shoes..."
+  "task": "Running shoes for athletes",
+  "best_passage": {
+    "text": "As the first whispers of dawn paint the sky, your unyielding spirit answers the call...",
+    "reasons": ["clear value proposition", "strong call to action", "matches target audience"]
+  },
+  "selected_plan": {
+    "steps": ["Define the emotional journey of an athlete.", "Develop a resonant narrative."],
+    "reasons": "The plan focuses on the emotional journey, connecting with the target audience."
+  }
 }
 ```
 
@@ -126,11 +139,14 @@ pip install -r requirements.txt
 
 ### 2. Setup environment variables
 
-Create a `.env` file based on `.env.example`:
+Create a `.env` file in the repository root based on `.env.example`. **Both** keys are required:
 
 ```
-GOOGLE_API_KEY=your_api_key
+GOOGLE_API_KEY=your_google_gemini_key
+HUGGINGFACEHUB_API_TOKEN=your_huggingface_token
 ```
+
+> Commands must be run from the repository root — keys are loaded with `load_dotenv(".env")` relative to the current working directory.
 
 ### 3. Run example script
 
@@ -154,6 +170,45 @@ uvicorn app.main:app --reload
 POST /generate
 ```
 
+Request body:
+
+```json
+{ "task": "Running shoes for athletes" }
+```
+
+### Test the running API
+
+With the server up (via `uvicorn` above or Docker below), send a request using the bundled script:
+
+```
+python -m examples.call_api
+```
+
+It POSTs the sample task to `http://localhost:8000/generate` and prints the HTTP status code and the JSON response. Requires the `requests` dependency (already in `requirements.txt`).
+
+---
+
+## 🐳 Running with Docker
+
+The API ships with a `Dockerfile` and `docker-compose.yml`. Secrets are injected at
+runtime via `env_file` — the `.env` is never copied into the image.
+
+Make sure your `.env` exists at the repository root, then:
+
+```bash
+docker compose up --build
+```
+
+The API is served on [http://localhost:8000](http://localhost:8000) (`POST /generate`).
+
+Or build and run the image directly:
+
+```bash
+docker build -t marketing-pipeline .
+docker run --rm -p 8000:8000 --env-file .env marketing-pipeline
+```
+
+---
 
 ## 💡 Why This Project Matters
 

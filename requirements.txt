@@ -5,3 +5,5 @@ langchain_google_genai==4.2.2
 langchain_huggingface==1.2.2
 pydantic==2.13.2
 python-dotenv==1.2.2
+requests==2.32.3
+uvicorn[standard]==0.34.0
